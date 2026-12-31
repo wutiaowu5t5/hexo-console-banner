@@ -1,0 +1,47 @@
+{
+  "name": "hexo-console-banner",
+  "version": "0.1.0",
+  "description": "A configurable ASCII-art console banner for Hexo: big ASCII art + site uptime counter + coloured console lines, everything driven by YAML (art / art_file, colour presets, zh-CN & English, page whitelist, console hotkeys).",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "lib/",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "_config.yml",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test test/core.test.js test/config.test.js"
+  },
+  "keywords": [
+    "hexo",
+    "hexo-plugin",
+    "console",
+    "banner",
+    "ascii-art",
+    "devtools",
+    "welcome",
+    "signature"
+  ],
+  "author": "wutiaowu5t5",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "peerDependencies": {
+    "hexo": ">=6.0.0"
+  },
+  "dependencies": {
+    "js-yaml": "^4.3.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wutiaowu5t5/hexo-console-banner.git"
+  },
+  "homepage": "https://github.com/wutiaowu5t5/hexo-console-banner#readme",
+  "bugs": {
+    "url": "https://github.com/wutiaowu5t5/hexo-console-banner/issues"
+  }
+}

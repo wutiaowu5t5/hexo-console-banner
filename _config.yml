@@ -1,0 +1,75 @@
+# ============================================================
+# hexo-console-banner — default configuration
+#
+# Copy the `console_banner:` block into the site's _config.yml,
+# OR copy this file to <site>/_config.console_banner.yml
+# (in that case drop the top-level `console_banner:` line).
+#
+# Every key is optional. Check what is actually in effect with:
+#     npx hexo cb            # effective config + warnings
+#     npx hexo cb preview    # print the banner as plain text
+#     npx hexo cb check      # art width / tabs / non-ASCII + warnings
+#     npx hexo cb init       # write this file to the site root
+#
+# ASCII art: see the README section “去哪里搞字符画 / Where to get the ASCII art”.
+# ============================================================
+
+console_banner:
+  enable: true
+
+  # ---------- content ----------
+  title: ''                # '' = localized default ("欢迎来到{author}的 Blog!" / "Welcome to {author}'s blog!")
+  author: ''               # e.g. 'Nanami Kento' — goes into the default title and copyright
+  build_date: ''           # '2024-01-01' or '2024-01-01 10:50' → "已运行 N 天"; empty = skip that part
+  copyright: ''            # '' = '©{year} By {author}'; set to '©2022 By Nanami Kento' to pin it
+  art: ''                  # ASCII art text; leave empty to use the bundled sample
+  art_file: ''             # or: path to a .txt under the site root, e.g. 'source/_data/banner-art.txt' (wins over `art`)
+  # To inline an art block, use a YAML block scalar (copy the art from
+  # https://patorjk.com/software/taag/ — keep the backslashes as they are):
+  #
+  # art: |
+  #    __  __
+  #   /  \/  \   NANAMI
+  #   \__/\__/
+  # `lines` are the small coloured console entries under the banner:
+  lines:
+    - { badge: 'NCC2-036', text: '调用前置摄像头拍照成功，识别为「客人」', color: '#10bcc0' }
+    - { badge: 'WELCOME', text: '欢迎光临', color: '#23c682' }
+    - { badge: '⚡ Powered by Nanami Kento', text: '你正在访问 Nanami Kento 的 Blog', color: '#f0ad4e', type: warn }
+    - { badge: 'W23-12', text: '系统监测到你已打开控制台', color: '#4f90d9' }
+    - { badge: 'S013-782', text: '你现在正处于监控中', color: '#d9534f', type: warn }
+    # - { badge: 'HELLO', text: '纯文字也行', color: '#7c3aed', type: info, delay: 400 }
+    # - { text: '没有徽标的纯文字行' }
+    # type: log | info | warn | error | debug   (default log)
+    # delay: extra ms before this line (on top of delay_step)
+  footer: ''               # optional plain line printed last
+  delay_step: 0            # ms between successive console lines (0 = all at once)
+
+  # ---------- what to print ----------
+  show:
+    title: true
+    art: true
+    days: true
+    copyright: true
+
+  # ---------- colours ----------
+  colors:
+    preset: classic        # classic (#39c5bb) | cyber | rainbow | sunset | mono
+    title: ''              # any CSS colour; leave empty to take it from the preset
+    art: ''                # '' = leave the ASCII art uncoloured
+    days: ''
+    meta: ''
+    badge: '#10bcc0'       # default badge background for `lines[]` without `color`
+
+  # ---------- where ----------
+  pages: []                # include whitelist, empty = every page: ['/', '/about/', '/archives/*', 'regex:^/posts/']
+  exclude_pages: []        # e.g. ['/about/', '/404.html']
+  skip_localhost: false    # true = stay silent on localhost / 127.0.0.1 / LAN addresses
+  once: false              # true = print once per browser session (sessionStorage)
+  silence_console: false   # ⚠ true = replace console.log/warn/error/info with no-ops AFTER printing
+                           #   (this also swallows errors from every other script on your site)
+
+  # ---------- misc ----------
+  locale: zh-CN            # zh-CN | en | auto (= hexo.config.language)
+  locale_overrides: {}     # { "title": "欢迎来到…", "daysUnit": "天" }
+  debug: false             # console: [ccb] skipped (pages) / printed N call(s); also localStorage.ccb_debug = '1' or ?ccb_debug
