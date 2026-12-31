@@ -285,6 +285,17 @@ test('artStats counts lines, width, tabs and non-ASCII', () => {
   assert.deepStrictEqual(core.artStats('héllo'), { lines: 1, width: 5, tabs: 0, nonAscii: 1 });
 });
 
+// ---- art normalisation -----------------------------------------------------
+test('normalizeArt keeps leading spaces, trims trailing ones and blank edges', () => {
+  const raw = '\r\n   ___  \r\n  /   \\   \n\n  |___|   \r\n   \n';
+  assert.strictEqual(core.normalizeArt(raw), '   ___\n  /   \\\n\n  |___|');
+  assert.strictEqual(core.normalizeArt(''), '');
+  assert.strictEqual(core.normalizeArt(null), '');
+  assert.strictEqual(core.normalizeArt('  \n\n  '), '');
+  // leading indentation is data, never touched
+  assert.strictEqual(core.normalizeArt('    a\n  b'), '    a\n  b');
+});
+
 // ---- bundled art -----------------------------------------------------------
 test('the bundled sample art is clean: no tabs, no non-ASCII, under 200 columns', () => {
   const fs = require('node:fs');

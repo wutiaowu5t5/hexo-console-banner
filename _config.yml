@@ -24,13 +24,22 @@ console_banner:
   copyright: ''            # '' = '©{year} By {author}'; set to '©2022 By Nanami Kento' to pin it
   art: ''                  # ASCII art text; leave empty to use the bundled sample
   art_file: ''             # or: path to a .txt under the site root, e.g. 'source/_data/banner-art.txt' (wins over `art`)
-  # To inline an art block, use a YAML block scalar (copy the art from
-  # https://patorjk.com/software/taag/ — keep the backslashes as they are):
+  # Easiest / safest: copy the art from https://patorjk.com/software/taag/ into a .txt,
+  # then run `npx hexo cb import that-file.txt` — it writes source/_data/banner-art.txt
+  # and prints the art_file line to use.
   #
-  # art: |
-  #    __  __
-  #   /  \/  \   NANAMI
-  #   \__/\__/
+  # Inlining it in YAML works too, BUT you must use `|2`, not `|`:
+  # ASCII art lines have different leading spaces (some start at column 0, some
+  # indented 2), so a plain `art: |` block has no consistent base indent and YAML
+  # fails to parse it — the plugin then silently falls back to the sample art,
+  # which looks like "the characters are shifted".
+  # `|2` = "content starts 2 columns right of this key", then indent every art
+  # line by exactly that much (key at 2 spaces → art lines at 4 spaces):
+  #
+  # art: |2
+  #     __  __
+  #    /  \/  \   NANAMI
+  #    \__/\__/
   # `lines` are the small coloured console entries under the banner:
   lines:
     - { badge: 'NCC2-036', text: '调用前置摄像头拍照成功，识别为「客人」', color: '#10bcc0' }

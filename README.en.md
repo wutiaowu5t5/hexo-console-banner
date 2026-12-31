@@ -59,29 +59,51 @@ The plugin never fetches art online — it prints a piece of plain text. Get one
 | Emoji Combos | <https://emojicombos.com/ascii-art-generator> | Generator plus a gallery. |
 | Figlet CLI | <https://github.com/patorjk/figlet.js> | `npx figlet "Nanami" -f Big` — offline, scriptable. |
 
-**Two ways to supply it:**
+**Two ways to supply it — read this trap first:**
 
-1) Inline in YAML (a block scalar — **backslashes are literal**, keep the art indented further than the key):
+> ⚠ **An inline art block must use `art: |2`, not `art: |`.**
+> ASCII art lines have different leading spaces (some start at column 0, others are indented 2 or even 26).
+> A plain `|` block scalar takes the indentation of the *first non-empty line* as base, so lines indented less
+> fail to parse → the plugin silently falls back to its bundled sample and it looks like "the characters are
+> shifted". `|2` is YAML's explicit indentation indicator: content starts 2 columns right of the key and exactly
+> 2 columns are stripped from every line, so the art's own leading spaces survive untouched.
 
-```yaml
-console_banner:
-  author: Nanami Kento
-  build_date: '1999-12-11 10:50'
-  art: |
-     __   __
-    / /  / /  NANAMI
-    \ \ / /   KENTO
-     \ V /
-      | |
-      |_|
+**Option 1 (recommended): a .txt file via `art_file`** — no YAML indentation involved at all:
+
+```bash
+npx hexo cb import pasted.txt
+# → writes source/_data/banner-art.txt (blank edges and trailing spaces trimmed, leading spaces kept)
+# → prints the line to add:
+#     console_banner:
+#       art_file: source/_data/banner-art.txt
 ```
-
-2) As a `.txt` file, path relative to the site root (wins over `art`):
 
 ```yaml
 console_banner:
   art_file: source/_data/banner-art.txt
 ```
+
+The path is relative to the site root and `art_file` wins over `art`. To change the art later, edit the txt only.
+
+**Option 2: inline in YAML** (with `|2`, every line the same extra indentation, **backslashes are literal**):
+
+```yaml
+console_banner:
+  author: Nanami Kento
+  build_date: '1999-12-11 10:50'
+  art: |2
+      *   )          )                   (     (  (
+    ` )  /(  (    ( /((        (  (      )\    )\ )\
+     ( )(_))))\(  )\())\  (    )\))(  ((((_)( ((_|(_)
+    (_(_())/((_)\(_))((_) )\ )((_))\   )\ _ )\ _  _
+    |_   _(_))((_) |_ (_)_(_/( (()(_)  (_)_\(_) || |
+      | | / -_|_-<  _|| | ' \)) _` |    / _ \ | || |
+      |_| \___/__/\__||_|_||_|\__, |   /_/ \_\|_||_|
+                              |___/
+```
+
+(That is TAAG's Graffiti font for "Nanami kento". The `2` in `|2` matches the 2 extra spaces each art line is
+indented by below the key: `art:` sits at 2, art lines at 4.)
 
 **Check it before you commit:**
 
@@ -188,6 +210,7 @@ npx hexo cb preview      # print the banner as plain text in the terminal
 npx hexo cb preview a.txt  # preview another art file
 npx hexo cb check        # art stats (lines / widest column / tabs / non-ASCII) + warnings
 npx hexo cb init         # write _config.console_banner.yml to the site root
+npx hexo cb import a.txt # normalise pasted art into source/_data/banner-art.txt and print the art_file line
 ```
 
 ## Examples

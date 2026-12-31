@@ -192,6 +192,16 @@ test('broken yaml in the standalone file is reported, not thrown', () => {
   assert.ok(warnings.some((w) => w.includes('Failed to parse')));
 });
 
+test('a mis-indented art block in the standalone yml explains the |2 fix', () => {
+  const dir = tmpdir();
+  fs.writeFileSync(path.join(dir, '_config.console_banner.yml'),
+    'author: A\nbuild_date: 2024-01-01\nart: |\n   __\n  /  \\\n |    |\n');
+  const { warnings } = loadConfig(hexoWith({}, dir));
+  assert.ok(warnings.some((w) => w.includes('Failed to parse')));
+  assert.ok(warnings.some((w) => w.includes('art: |2')), 'hint mentions |2: ' + warnings.join(' | '));
+  assert.ok(warnings.some((w) => w.includes('art_file')), 'hint mentions art_file');
+});
+
 test('the shipped _config.yml template parses and is warning-free apart from build_date', () => {
   const dir = tmpdir();
   fs.copyFileSync(path.join(__dirname, '..', '_config.yml'), path.join(dir, '_config.console_banner.yml'));

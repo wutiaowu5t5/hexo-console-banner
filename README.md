@@ -59,29 +59,50 @@ npx hexo cb init        # 在站点根目录生成 _config.console_banner.yml（
 | Emoji Combos | <https://emojicombos.com/ascii-art-generator> | 生成 + 现成作品库。 |
 | Figlet 命令（本地） | <https://github.com/patorjk/figlet.js> | `npx figlet "Nanami" -f Big`，离线、最适合脚本化。 |
 
-**放进去的两种写法：**
+**放进配置的两种写法（先看这个坑）：**
 
-1）粘进 YAML（`art: |` 块标量，**反斜杠不用转义**，但要用空格缩进，只保留比 `art:` 更靠右的部分）：
+> ⚠ **在 YAML 里内联字符画必须写 `art: |2`，写 `art: |` 会出问题。**
+> ASCII 字符画每一行的前导空格本来就不一样（有的行顶格、有的行缩进 2 格甚至 26 格）。
+> 普通 `|` 块标量会拿「第一行非空内容的缩进」当基准，其它缩进更少的行直接解析失败 → 插件回退到自带示例图，
+> 看上去就像「字符偏移 / 跟网站生成的不一样」。`|2` 是 YAML 的显式缩进指示器：内容从本键右侧 2 格开始，
+> 每行都去掉固定 2 格，剩下的前导空格原样保留。
 
-```yaml
-console_banner:
-  author: Nanami Kento
-  build_date: '1999-12-11 10:50'
-  art: |
-     __   __
-    / /  / /  NANAMI
-    \ \ / /   KENTO
-     \ V /
-      | |
-      |_|
+**方式一（推荐，最稳）：存成 .txt，用 `art_file`** —— 完全绕开 YAML 缩进：
+
+```bash
+npx hexo cb import 你从 TAAG 复制的文本.txt
+# → 写入 source/_data/banner-art.txt（去掉首尾空行、去掉行尾空格，前导空格不动）
+# → 打印要加的那一行：
+#     console_banner:
+#       art_file: source/_data/banner-art.txt
 ```
-
-2）保存成 .txt，用 `art_file` 指路径（相对站点根目录，优先级最高）：
 
 ```yaml
 console_banner:
   art_file: source/_data/banner-art.txt
 ```
+
+路径相对站点根目录，`art_file` 优先级高于 `art`。改字符画只要改这个 txt，不用动 YAML。
+
+**方式二：内联在 YAML 里**（用 `|2`，每行统一缩进，**反斜杠不用转义**）：
+
+```yaml
+console_banner:
+  author: Nanami Kento
+  build_date: '1999-12-11 10:50'
+  art: |2
+      *   )          )                   (     (  (
+    ` )  /(  (    ( /((        (  (      )\    )\ )\
+     ( )(_))))\(  )\())\  (    )\))(  ((((_)( ((_|(_)
+    (_(_())/((_)\(_))((_) )\ )((_))\   )\ _ )\ _  _
+    |_   _(_))((_) |_ (_)_(_/( (()(_)  (_)_\(_) || |
+      | | / -_|_-<  _|| | ' \)) _` |    / _ \ | || |
+      |_| \___/__/\__||_|_||_|\__, |   /_/ \_\|_||_|
+                              |___/
+```
+
+（示例是 TAAG 的 Graffiti 字体「Nanami kento」。注意 `art: |2` 这行的 2 对应下面每行前缀的缩进量：
+`art:` 在 2 格缩进，`|2` → 每行前面 4 格；如果你的 `console_banner:` 块整体缩进不同，按同样规则对齐即可。）
 
 **放之前先检查一下：**
 
@@ -188,6 +209,7 @@ npx hexo cb preview      # 在终端里按纯文本打印一遍 banner（标题�
 npx hexo cb preview a.txt  # 临时用另一个文件当字符画预览
 npx hexo cb check        # 字符画统计（行数 / 最宽列数 / Tab 行数 / 非 ASCII 字符）+ 警告
 npx hexo cb init         # 在站点根目录写出 _config.console_banner.yml 模板
+npx hexo cb import a.txt # 把粘贴来的字符画规范化后写到 source/_data/banner-art.txt，并打印 art_file 那行
 ```
 
 ## 示例

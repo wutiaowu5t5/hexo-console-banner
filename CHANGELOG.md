@@ -21,7 +21,11 @@ First release — extracts the hand-written `source/js/console.js` banner into a
   opt-in with a build warning.
 - **i18n** `zh-CN | en | auto` (follows `hexo.config.language`), `locale_overrides`.
 - **Console commands**: `hexo cb` (effective config + warnings), `hexo cb preview [file]` (plain-text render),
-  `hexo cb check` (art stats + warnings), `hexo cb init` (write `_config.console_banner.yml`).
+  `hexo cb check` (art stats + warnings), `hexo cb init` (write `_config.console_banner.yml`),
+  `hexo cb import <file.txt> [target]` (normalise pasted art → `source/_data/banner-art.txt`, print the `art_file:` line).
+- **YAML indentation help**: docs and template explain that an inline art block needs `art: |2` (a plain `art: |`
+  breaks on the art's varying leading spaces), and a failed parse of `_config.console_banner.yml` now hints at `|2` /
+  `art_file` instead of only reporting the YAML error.
 - **Validation with warnings**: unknown keys, enum fallbacks, invalid `build_date`, art tabs / non-ASCII / > 200
   columns, CSS declarations in colour fields, bad regex in `pages`.
 - `debug` (also `localStorage.ccb_debug = '1'` / `?ccb_debug`) logs why a page was skipped.
