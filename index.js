@@ -58,9 +58,9 @@ function getState(reload) {
 }
 
 // ---------------------------------------------------------------- console
-hexo.extend.console.register('cb', 'console-banner: show the effective config, scaffold it, preview or check the ASCII art', {
-  usage: '[init|import|preview|check] [file] [target]',
-  arguments: [{ name: 'action', desc: 'init = write _config.console_banner.yml, import <file> = save pasted art to source/_data/banner-art.txt, preview [file] = print the banner as plain text, check = art stats + warnings' }]
+hexo.extend.console.register('cb', 'console-banner: show the effective config, scaffold it, preview or check it', {
+  usage: '[init|preview|check]',
+  arguments: [{ name: 'action', desc: 'init = write _config.console_banner.yml, preview = print the banner as plain text, check = calls + warnings' }]
 }, function (args) {
   const argv = (args && args._) || [];
   const action = argv[0] || '';
@@ -74,20 +74,11 @@ hexo.extend.console.register('cb', 'console-banner: show the effective config, s
       return;
     }
     fs.writeFileSync(dest, readAsset(TEMPLATE_FILE));
-    hexo.log.info(LOG + ' wrote _config.console_banner.yml — fill in `author`, `build_date` and your own ASCII art (it wins over the console_banner: block in _config.yml).');
+    hexo.log.info(LOG + ' wrote _config.console_banner.yml — fill in `author`, `build_date` and your own `lines` (it wins over the console_banner: block in _config.yml).');
     return;
   }
 
   if (action === 'preview') {
-    const file = argv[1];
-    if (file) {
-      try {
-        cfg.art = fs.readFileSync(path.resolve(file), 'utf8').replace(/\r\n?/g, '\n').replace(/^\n+/, '').replace(/\s+$/, '');
-      } catch (err) {
-        hexo.log.error(LOG + ' could not read ' + file + ': ' + (err.code || err.message));
-        return;
-      }
-    }
     const t = core.makeT(cfg.locale, cfg.locale_overrides);
     console.log('');
     console.log(core.renderPlain(cfg, t, { now: new Date() }));
@@ -98,61 +89,18 @@ hexo.extend.console.register('cb', 'console-banner: show the effective config, s
     return;
   }
 
-  if (action === 'import') {
-    const src = argv[1];
-    if (!src) {
-      hexo.log.error(LOG + ' usage: npx hexo cb import <file.txt> [target]');
-      hexo.log.info(LOG + ' reads the text (e.g. the block you copied from https://patorjk.com/software/taag/), trims blank edges,');
-      hexo.log.info(LOG + ' writes it to source/_data/banner-art.txt (or the target you pass) and prints the art_file line to use.');
-      return;
-    }
-    const baseDir = hexo.base_dir || process.cwd();
-    let text;
-    try {
-      text = fs.readFileSync(path.resolve(baseDir, src), 'utf8');
-    } catch (err) {
-      hexo.log.error(LOG + ' could not read ' + src + ': ' + (err.code || err.message));
-      return;
-    }
-    const art = core.normalizeArt(text);
-    if (!art.trim()) {
-      hexo.log.error(LOG + ' ' + src + ' is empty — nothing to import.');
-      return;
-    }
-    const target = argv[2] || 'source/_data/banner-art.txt';
-    const dest = path.resolve(baseDir, target);
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, art + '\n');
-    const stats = core.artStats(art);
-    hexo.log.info(LOG + ' wrote ' + target + ' — ' + stats.lines + ' line(s), widest ' + stats.width + ' column(s), ' +
-      stats.tabs + ' tab line(s), ' + stats.nonAscii + ' non-ASCII char(s).');
-    if (stats.tabs) hexo.log.warn(LOG + ' the art contains tab characters — replace them with spaces or the columns will shift.');
-    if (stats.nonAscii) hexo.log.warn(LOG + ' the art contains non-ASCII characters — most fonts draw them double width and the drawing will skew.');
-    if (stats.width > 150) hexo.log.warn(LOG + ' ' + stats.width + ' columns is wide — narrow DevTools windows will wrap it.');
-    hexo.log.info(LOG + ' now set in _config.yml (or _config.console_banner.yml):');
-    hexo.log.info(LOG + '   console_banner:');
-    hexo.log.info(LOG + '     art_file: ' + target.replace(/\\/g, '/'));
-    hexo.log.info(LOG + ' (an inline `art: |2` block works too, but every art line needs the same indentation — art_file has no such trap)');
-    return;
-  }
-
   if (action === 'check') {
-    const stats = core.artStats(cfg.art);
     const calls = core.buildCalls(cfg, core.makeT(cfg.locale, cfg.locale_overrides), { now: new Date() });
-    hexo.log.info(LOG + ' art: ' + stats.lines + ' line(s), widest ' + stats.width + ' column(s), ' + stats.tabs + ' tab line(s), ' + stats.nonAscii + ' non-ASCII char(s)');
     hexo.log.info(LOG + ' calls: ' + calls.map((c) => c.kind + '/' + c.method).join(', '));
-    if (stats.width > 150 && stats.width <= 200) hexo.log.warn(LOG + ' the art is ' + stats.width + ' columns wide — fine on a 1080p/1440p monitor, it will wrap on a narrow DevTools dock.');
+    hexo.log.info(LOG + ' segments: ' + (calls[0] && calls[0].segments ? calls[0].segments.map((s) => s.key).join(' → ') : '—'));
     if (!st.warnings.length) hexo.log.info(LOG + ' no problems found.');
     st.warnings.forEach((w) => hexo.log.warn(LOG + ' - ' + w));
     return;
   }
 
   // default: effective configuration
-  const view = Object.assign({}, cfg);
-  const stats = core.artStats(cfg.art);
-  view.art = '(resolved: ' + stats.lines + ' lines · widest ' + stats.width + ' columns) — run `npx hexo cb preview` to see it';
   hexo.log.info('Effective configuration (' + (cfg.enable ? 'enabled' : 'disabled') + ', v' + PKG_VERSION + '):');
-  console.log(JSON.stringify(view, null, 2));
+  console.log(JSON.stringify(cfg, null, 2));
   if (st.warnings.length) {
     hexo.log.warn('Warnings:');
     st.warnings.forEach((w) => hexo.log.warn('  - ' + w));

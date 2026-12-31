@@ -1,22 +1,20 @@
 # hexo-console-banner
 
-给 Hexo 博客用的**控制台字符画横幅**：打开 F12 就能看到你的 ASCII Art 大 Logo、建站天数、一行彩色签名和自定义的"彩蛋"日志。**所有内容都在 YAML 里配置，不用改任何源码。**
+给 Hexo 博客用的**控制台横幅**：打开 F12 就能看到彩色标题、建站天数、一行签名和自定义的"彩蛋"日志。**所有内容都在 YAML 里配置，不用改任何源码。**
 
 [English README](./README.en.md)
 
 ## 特点
 
-- **字符画 + 建站天数 + 签名**：三部分可以单独开关（`show.title / art / days / copyright`），标题、版权、每行文字里都能用 `{author}` `{year}` `{days}` 占位符。
-- **两种放字符画的方式**：直接写进 YAML（`art: |` 多行块），或者放进一个 `.txt` 用 `art_file` 指过去（优先级更高，方便管理大图）。
-- **自带一份示例字符画**（9 行、181 列），不配置 `art` 也能直接看效果。
+- **标题 + 建站天数 + 版权**：三部分可以单独开关（`show.title / days / copyright`），标题、版权、每行文字里都能用 `{author}` `{year}` `{days}` 占位符。
 - **彩色"彩蛋"行**：`lines[]` 每行支持 `badge`（带底色的徽标）、`text`、`color`、`type`（`log | info | warn | error | debug`）、`delay`（额外延迟毫秒）。
-- **配色五套预设**：`classic`（原版青绿 `#39c5bb`）、`cyber`、`rainbow`、`sunset`、`mono`，每个位置（标题 / 字符画 / 天数 / 末尾）都能单独覆盖颜色。
+- **配色五套预设**：`classic`（原版青绿 `#39c5bb`）、`cyber`、`rainbow`、`sunset`、`mono`，每个位置（标题 / 天数 / 末尾）都能单独覆盖颜色。
 - **注入范围可控**：`pages` 白名单（支持 `/`、`/about/`、`/archives/*` 通配、`regex:^/posts/` 正则）、`exclude_pages` 排除、`skip_localhost` 本地不打印、`once` 每个浏览器会话只打印一次。
 - **i18n**：`zh-CN` / `en` / `auto`（跟随 `hexo.config.language`），任意文案都能用 `locale_overrides` 覆盖。
 - **可选的 `silence_console`**（默认关）：打印完把 `console.log/warn/error/info` 替换成空函数 —— 旧版 `console.js` 的"静音"行为，现在是个开关，并附警告（它会把别处的报错一起吞掉）。
-- **终端命令**：`hexo cb`（生效配置）、`hexo cb preview [file]`（纯文本预览，换字符画前先看一眼）、`hexo cb check`（字符画行数 / 宽度 / Tab / 非 ASCII，配置警告）、`hexo cb init`（生成配置文件模板）。
-- **配置校验有警告**：未知键、错误枚举、`build_date` 写错、字符画超过 200 列 / 有 Tab / 有全角字符、`silence_console: true` 都会在构建时提醒。
-- **零前端依赖**：不是 npm 运行时库，只是把 `config.js` + `core.js` + `banner.js` 三个静态文件从 `body_end` 注入；纯逻辑在 `lib/core.js`（UMD），有 `node:test` 单测（38 个）和 GitHub Actions CI。
+- **终端命令**：`hexo cb`（生效配置）、`hexo cb preview`（纯文本预览）、`hexo cb check`（打印调用列表 + 配置警告）、`hexo cb init`（生成配置文件模板）。
+- **配置校验有警告**：未知键、错误枚举、`build_date` 写错、`silence_console: true`、`pages` 里写错正则都会在构建时提醒。
+- **零前端依赖**：不是 npm 运行时库，只是把 `config.js` + `core.js` + `banner.js` 三个静态文件从 `body_end` 注入；纯逻辑在 `lib/core.js`（UMD），有 `node:test` 单测（35 个）和 GitHub Actions CI。
 
 ## 安装
 
@@ -45,80 +43,6 @@ npx hexo cb init        # 在站点根目录生成 _config.console_banner.yml（
 
 `_config.console_banner.yml` 优先级高于 `_config.yml` 里的同名配置块（文件里写不写 `console_banner:` 这层外壳都行）。
 
-## 去哪里搞字符画
-
-插件不下载任何在线生成结果，你需要的是**一段纯文本**。按下面任意方式拿到，再粘进配置即可：
-
-| 站点 | 链接 | 说明 |
-| --- | --- | --- |
-| **TAAG（推荐）** | <https://patorjk.com/software/taag/> | 输入文字 → 选字体（`Standard` / `Big` / `Slant` / `ANSI Shadow` 都适合控制台）→ 复制整块。 |
-| asciiart.eu | <https://www.asciiart.eu/> | 分类现成图案（动物、文字、装饰），部分需要自己裁一下空白。 |
-| fsymbols | <https://fsymbols.com/generators/carty/> | 简单文字艺术字，适合短词。 |
-| ascii-art-generator | <https://ascii-art-generator.org/> | 上传图片转 ASCII（适合照片/头像）。 |
-| TextArt | <https://textart.io/> | 在线画布手绘 + 导出。 |
-| Emoji Combos | <https://emojicombos.com/ascii-art-generator> | 生成 + 现成作品库。 |
-| Figlet 命令（本地） | <https://github.com/patorjk/figlet.js> | `npx figlet "Nanami" -f Big`，离线、最适合脚本化。 |
-
-**放进配置的两种写法（先看这个坑）：**
-
-> ⚠ **在 YAML 里内联字符画必须写 `art: |2`，写 `art: |` 会出问题。**
-> ASCII 字符画每一行的前导空格本来就不一样（有的行顶格、有的行缩进 2 格甚至 26 格）。
-> 普通 `|` 块标量会拿「第一行非空内容的缩进」当基准，其它缩进更少的行直接解析失败 → 插件回退到自带示例图，
-> 看上去就像「字符偏移 / 跟网站生成的不一样」。`|2` 是 YAML 的显式缩进指示器：内容从本键右侧 2 格开始，
-> 每行都去掉固定 2 格，剩下的前导空格原样保留。
-
-**方式一（推荐，最稳）：存成 .txt，用 `art_file`** —— 完全绕开 YAML 缩进：
-
-```bash
-npx hexo cb import 你从 TAAG 复制的文本.txt
-# → 写入 source/_data/banner-art.txt（去掉首尾空行、去掉行尾空格，前导空格不动）
-# → 打印要加的那一行：
-#     console_banner:
-#       art_file: source/_data/banner-art.txt
-```
-
-```yaml
-console_banner:
-  art_file: source/_data/banner-art.txt
-```
-
-路径相对站点根目录，`art_file` 优先级高于 `art`。改字符画只要改这个 txt，不用动 YAML。
-
-**方式二：内联在 YAML 里**（用 `|2`，每行统一缩进，**反斜杠不用转义**）：
-
-```yaml
-console_banner:
-  author: Nanami Kento
-  build_date: '1999-12-11 10:50'
-  art: |2
-      *   )          )                   (     (  (
-    ` )  /(  (    ( /((        (  (      )\    )\ )\
-     ( )(_))))\(  )\())\  (    )\))(  ((((_)( ((_|(_)
-    (_(_())/((_)\(_))((_) )\ )((_))\   )\ _ )\ _  _
-    |_   _(_))((_) |_ (_)_(_/( (()(_)  (_)_\(_) || |
-      | | / -_|_-<  _|| | ' \)) _` |    / _ \ | || |
-      |_| \___/__/\__||_|_||_|\__, |   /_/ \_\|_||_|
-                              |___/
-```
-
-（示例是 TAAG 的 Graffiti 字体「Nanami kento」。注意 `art: |2` 这行的 2 对应下面每行前缀的缩进量：
-`art:` 在 2 格缩进，`|2` → 每行前面 4 格；如果你的 `console_banner:` 块整体缩进不同，按同样规则对齐即可。）
-
-**放之前先检查一下：**
-
-```bash
-npx hexo cb check      # 行数 / 最宽列数 / Tab / 非 ASCII 字符数
-npx hexo cb preview    # 在终端里原样打印一遍（含标题、天数、彩蛋行）
-npx hexo cb preview path/to/other-art.txt   # 临时预览另一个字符画文件
-```
-
-对齐小贴士：
-
-- **别用 Tab**，不同控制台宽度不一样，Tab 会把图弄乱（`cb check` 会报出来）。
-- **别带全角字符**：中文/表情大多是双宽，会把右边挤歪。
-- **宽度尽量 ≤ 150 列**：181 列的示例图在 1080p 显示器上没问题，但 DevTools 停靠变窄时会被折行。
-- 首尾的空行插件会自动去掉（`art` 和 `art_file` 都一样），不用担心多粘了几行。
-
 ## 配置项
 
 所有键都可以省略，下面是默认值。
@@ -131,8 +55,6 @@ npx hexo cb preview path/to/other-art.txt   # 临时预览另一个字符画文�
 | `author` | `''` | 作者名，填进默认标题 / 默认版权 / 占位符里 |
 | `build_date` | `''` | 建站时间（`'2024-01-01'` 或 `'2024-01-01 10:50'`），算「已运行 N 天」；留空则跳过这一段 |
 | `copyright` | `''` | 版权串；空 = `©{year} By {author}`（没填 `author` 时只显示 `©{year}`） |
-| `art` | `''` | 字符画文本；空 = 用自带示例图 |
-| `art_file` | `''` | 字符画 .txt 路径（相对站点根目录）；设置后**优先于** `art` |
 | `lines` | 5 条示例 | 彩蛋行数组，见下 |
 | `footer` | `''` | 最后再打一行纯文字 |
 | `delay_step` | `0` | 相邻两行之间间隔的毫秒（`0` = 一次性打完） |
@@ -161,14 +83,14 @@ lines:
 
 | 键 | 默认 | 说明 |
 | --- | --- | --- |
-| `show.title` / `show.art` / `show.days` / `show.copyright` | `true` | 单独关掉某一段；关掉后不会留下多余的空格或 `%c` |
+| `show.title` / `show.days` / `show.copyright` | `true` | 单独关掉某一段；关掉后不会留下多余的空格或 `%c` |
 
 ### 颜色
 
 | 键 | 默认 | 说明 |
 | --- | --- | --- |
 | `colors.preset` | `'classic'` | `classic`（`#39c5bb`）/ `cyber` / `rainbow` / `sunset` / `mono` |
-| `colors.title` / `.art` / `.days` / `.meta` | 由 preset 填 | 任何 CSS 颜色；留空则取 preset 的值（`classic` 的 `art` 就是空 = 不着色） |
+| `colors.title` / `.days` / `.meta` | 由 preset 填 | 任何 CSS 颜色；留空则取 preset 的值 |
 | `colors.badge` | `'#10bcc0'` | `lines[]` 没写 `color` 时的徽标背景 |
 
 颜色只能是颜色值（`#39c5bb` / `rgb(…)` / `teal`），写进 `;` `{` `}` 之类的 CSS 声明会被拒绝并警告。
@@ -204,12 +126,10 @@ lines:
 ## 终端命令
 
 ```bash
-npx hexo cb              # 打印合并默认值后的生效配置 + 全部校验警告（字符画只显示行数/宽度）
-npx hexo cb preview      # 在终端里按纯文本打印一遍 banner（标题、字符画、天数、彩蛋行）
-npx hexo cb preview a.txt  # 临时用另一个文件当字符画预览
-npx hexo cb check        # 字符画统计（行数 / 最宽列数 / Tab 行数 / 非 ASCII 字符）+ 警告
+npx hexo cb              # 打印合并默认值后的生效配置 + 全部校验警告
+npx hexo cb preview      # 在终端里按纯文本打印一遍 banner（标题、天数、彩蛋行）
+npx hexo cb check        # 打印 console 调用列表（header/line/…）+ 配置警告
 npx hexo cb init         # 在站点根目录写出 _config.console_banner.yml 模板
-npx hexo cb import a.txt # 把粘贴来的字符画规范化后写到 source/_data/banner-art.txt，并打印 art_file 那行
 ```
 
 ## 示例
@@ -263,7 +183,6 @@ console_banner:
 ## FAQ
 
 - **改配置不生效**：`hexo server` 不监听 `_config.yml` / `_config.console_banner.yml`，重启；或 `npx hexo clean && npx hexo generate`。
-- **字符画折行了**：`npx hexo cb check` 看宽度，超过 ~150 列在老显示器/窄 DevTools 会折；换窄一点的字体或换图。
 - **打开控制台什么都没有**：确认 `enable: true`、当前路径不在 `exclude_pages` 里、`pages` 没写错；打开 `debug: true` 看 `[ccb] skipped (...)` 的原因。
 - **另一个脚本也在注入 console 输出 / 控制台被静音**：把 `silence_console` 关掉（默认就是关的）。
 - **想连 `console.log` 一起静音**：`silence_console: true`，但注意它同时会屏蔽其他脚本的错误日志（构建会提醒一次）。
@@ -275,10 +194,10 @@ console_banner:
 git clone https://github.com/wutiaowu5t5/hexo-console-banner.git
 cd hexo-console-banner
 npm install
-npm test          # node:test：38 个用例（日期、占位符、构建 console 调用、路由、字符画统计、配置校验）
+npm test          # node:test：35 个用例（日期、占位符、构建 console 调用、路由、配置校验）
 ```
 
-`lib/core.js` 是 UMD：浏览器里是 `window.CCBannerCore`，Node 里 `require` 得到同一批函数（`buildCalls` / `renderPlain` / `shouldRun` / `artStats` / `parseDate` …）。改逻辑先改它，再跑 `npm test`。
+`lib/core.js` 是 UMD：浏览器里是 `window.CCBannerCore`，Node 里 `require` 得到同一批函数（`buildCalls` / `renderPlain` / `shouldRun` / `parseDate` …）。改逻辑先改它，再跑 `npm test`。
 
 ## License
 

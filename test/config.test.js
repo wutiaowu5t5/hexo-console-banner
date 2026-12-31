@@ -20,13 +20,12 @@ function hexoWith(userConfig, baseDir, extra) {
   }, extra || {});
 }
 
-test('defaults apply; the bundled art and the five sample lines are used', () => {
+test('defaults apply; the five sample lines are used', () => {
   const { cfg } = loadConfig(hexoWith({ author: 'Bob', build_date: '2024-01-01' }));
   assert.strictEqual(cfg.enable, true);
   assert.strictEqual(cfg.colors.preset, 'classic');
   assert.strictEqual(cfg.colors.title, PRESETS.classic.title);
   assert.strictEqual(cfg.lines.length, 5);
-  assert.ok(cfg.art.split('\n').length >= 5, 'bundled art resolved');
   assert.strictEqual(cfg.locale, 'zh-CN');
   assert.strictEqual(cfg.silence_console, false);
 });
@@ -34,7 +33,6 @@ test('defaults apply; the bundled art and the five sample lines are used', () =>
 test('empty config still yields usable defaults and warns about build_date', () => {
   const { cfg, warnings } = loadConfig(hexoWith(undefined));
   assert.strictEqual(cfg.enable, true);
-  assert.ok(cfg.art.length > 0, 'bundled art is the fallback');
   assert.ok(warnings.some((w) => w.includes('`build_date` is empty')));
 });
 
@@ -50,6 +48,12 @@ test('unknown keys are reported, nested too', () => {
   const { warnings } = loadConfig(hexoWith({ author: 'a', build_date: '2024-01-01', nope: 1, show: { title: true, bogus: 2 } }));
   assert.ok(warnings.some((w) => w.includes('Unknown option `nope`')));
   assert.ok(warnings.some((w) => w.includes('Unknown option `show.bogus`')));
+});
+
+test('the removed art / art_file keys are reported as unknown options', () => {
+  const { warnings } = loadConfig(hexoWith({ author: 'a', build_date: '2024-01-01', art: 'X', art_file: 'a.txt' }));
+  assert.ok(warnings.some((w) => w.includes('Unknown option `art`')));
+  assert.ok(warnings.some((w) => w.includes('Unknown option `art_file`')));
 });
 
 test('locale enum + locale: auto follows hexo.config.language', () => {
@@ -68,15 +72,13 @@ test('locale enum + locale: auto follows hexo.config.language', () => {
 test('colours: presets fill empty roles, explicit values win, bad values are rejected', () => {
   const cyber = loadConfig(hexoWith({ build_date: '2024-01-01', colors: { preset: 'cyber' } })).cfg;
   assert.strictEqual(cyber.colors.title, PRESETS.cyber.title);
-  assert.strictEqual(cyber.colors.art, PRESETS.cyber.art);
+  assert.strictEqual(cyber.colors.days, PRESETS.cyber.days);
   assert.strictEqual(cyber.colors.meta, PRESETS.cyber.meta);
+  assert.ok(!('art' in cyber.colors), 'the art colour slot is gone');
 
   const mixed = loadConfig(hexoWith({ build_date: '2024-01-01', colors: { preset: 'cyber', title: '#ff0000' } })).cfg;
   assert.strictEqual(mixed.colors.title, '#ff0000', 'explicit title survives the preset');
-  assert.strictEqual(mixed.colors.art, PRESETS.cyber.art, 'art still comes from the preset');
-
-  const classic = loadConfig(hexoWith({ build_date: '2024-01-01', colors: { preset: 'classic' } })).cfg;
-  assert.strictEqual(classic.colors.art, '', 'classic leaves the art uncoloured');
+  assert.strictEqual(mixed.colors.meta, PRESETS.cyber.meta, 'meta still comes from the preset');
 
   const badPreset = loadConfig(hexoWith({ build_date: '2024-01-01', colors: { preset: 'rainbowxx' } }));
   assert.strictEqual(badPreset.cfg.colors.preset, '');
@@ -104,41 +106,13 @@ test('lines given as a newline string are split', () => {
   assert.deepStrictEqual(cfg.lines.map((l) => l.text), ['one', 'two']);
 });
 
-test('art_file wins over art; a missing or empty file falls back with a warning', () => {
-  const dir = tmpdir();
-  fs.writeFileSync(path.join(dir, 'art.txt'), 'FILE ART\n  two lines\n');
-  const ok = loadConfig(hexoWith({ build_date: '2024-01-01', art: 'INLINE', art_file: 'art.txt' }, dir));
-  assert.strictEqual(ok.cfg.art, 'FILE ART\n  two lines');
-  assert.deepStrictEqual(ok.warnings, []);
-
-  const missing = loadConfig(hexoWith({ build_date: '2024-01-01', art: 'INLINE', art_file: 'nope.txt' }, dir));
-  assert.strictEqual(missing.cfg.art, 'INLINE', 'falls back to `art`');
-  assert.ok(missing.warnings.some((w) => w.includes('`art_file` "nope.txt" could not be read')));
-
-  fs.writeFileSync(path.join(dir, 'empty.txt'), '   \n');
-  const empty = loadConfig(hexoWith({ build_date: '2024-01-01', art: '', art_file: 'empty.txt' }, dir));
-  assert.ok(empty.cfg.art.includes('__/'), 'falls back to the bundled art');
-  assert.ok(empty.warnings.some((w) => w.includes('is empty')));
-});
-
-test('art validation: tabs, non-ASCII and over-wide lines warn', () => {
-  const tabs = loadConfig(hexoWith({ build_date: '2024-01-01', art: 'a\tb' }));
-  assert.ok(tabs.warnings.some((w) => w.includes('tab characters')));
-  const nonAscii = loadConfig(hexoWith({ build_date: '2024-01-01', art: '你好\nworld' }));
-  assert.ok(nonAscii.warnings.some((w) => w.includes('non-ASCII')));
-  const wide = loadConfig(hexoWith({ build_date: '2024-01-01', art: 'x'.repeat(220) }));
-  assert.ok(wide.warnings.some((w) => w.includes('columns')));
-  const clean = loadConfig(hexoWith({ build_date: '2024-01-01', art: 'clean art\n  here' }));
-  assert.deepStrictEqual(clean.warnings, []);
-});
-
 test('build_date validation and the show.days hint', () => {
-  const bad = loadConfig(hexoWith({ build_date: '2026-02-31', art: 'x' }));
+  const bad = loadConfig(hexoWith({ build_date: '2026-02-31' }));
   assert.strictEqual(bad.cfg.build_date, '');
   assert.ok(bad.warnings.some((w) => w.includes('`build_date` "2026-02-31" is not a date')));
   assert.ok(!bad.warnings.some((w) => w.includes('`build_date` is empty')), 'no double warning');
 
-  const hidden = loadConfig(hexoWith({ art: 'x', show: { days: false } }));
+  const hidden = loadConfig(hexoWith({ show: { days: false } }));
   assert.ok(!hidden.warnings.some((w) => w.includes('`build_date` is empty')), 'no hint when the days part is hidden');
 });
 
@@ -147,9 +121,9 @@ test('silence_console warns; show booleans must be booleans', () => {
   assert.ok(silent.cfg.silence_console);
   assert.ok(silent.warnings.some((w) => w.includes('silence_console')));
 
-  const weird = loadConfig(hexoWith({ build_date: '2024-01-01', show: { art: 'yes' } }));
-  assert.strictEqual(weird.cfg.show.art, true);
-  assert.ok(weird.warnings.some((w) => w.includes('`show.art` must be true or false')));
+  const weird = loadConfig(hexoWith({ build_date: '2024-01-01', show: { days: 'yes' } }));
+  assert.strictEqual(weird.cfg.show.days, true);
+  assert.ok(weird.warnings.some((w) => w.includes('`show.days` must be true or false')));
 });
 
 test('pages / exclude_pages accept strings and arrays; bad regex warns', () => {
@@ -164,7 +138,7 @@ test('pages / exclude_pages accept strings and arrays; bad regex warns', () => {
 
 test('delay_step and per-line delay are coerced to numbers', () => {
   const { cfg } = loadConfig(hexoWith({
-    build_date: '2024-01-01', art: 'x', delay_step: '120',
+    build_date: '2024-01-01', delay_step: '120',
     lines: [{ badge: 'A', text: 'a', delay: '250' }, { badge: 'B', text: 'b' }]
   }));
   assert.strictEqual(cfg.delay_step, 120);
@@ -192,22 +166,11 @@ test('broken yaml in the standalone file is reported, not thrown', () => {
   assert.ok(warnings.some((w) => w.includes('Failed to parse')));
 });
 
-test('a mis-indented art block in the standalone yml explains the |2 fix', () => {
-  const dir = tmpdir();
-  fs.writeFileSync(path.join(dir, '_config.console_banner.yml'),
-    'author: A\nbuild_date: 2024-01-01\nart: |\n   __\n  /  \\\n |    |\n');
-  const { warnings } = loadConfig(hexoWith({}, dir));
-  assert.ok(warnings.some((w) => w.includes('Failed to parse')));
-  assert.ok(warnings.some((w) => w.includes('art: |2')), 'hint mentions |2: ' + warnings.join(' | '));
-  assert.ok(warnings.some((w) => w.includes('art_file')), 'hint mentions art_file');
-});
-
 test('the shipped _config.yml template parses and is warning-free apart from build_date', () => {
   const dir = tmpdir();
   fs.copyFileSync(path.join(__dirname, '..', '_config.yml'), path.join(dir, '_config.console_banner.yml'));
-  const { cfg, warnings } = loadConfig(hexoWith({}, dir));
+  const { warnings } = loadConfig(hexoWith({}, dir));
   assert.ok(!warnings.some((w) => w.includes('Unknown option')), 'no typo in the template: ' + warnings.join(' | '));
   assert.ok(!warnings.some((w) => w.includes('Failed to parse')));
   assert.strictEqual(warnings.filter((w) => !w.includes('build_date')).length, 0, warnings.join(' | '));
-  assert.ok(cfg.art.length > 0);
 });

@@ -1,7 +1,7 @@
 {
   "name": "hexo-console-banner",
   "version": "0.1.0",
-  "description": "A configurable ASCII-art console banner for Hexo: big ASCII art + site uptime counter + coloured console lines, everything driven by YAML (art / art_file, colour presets, zh-CN & English, page whitelist, console hotkeys).",
+  "description": "A configurable console banner for Hexo: coloured title, site-uptime counter, signature and any 'easter egg' log lines — everything driven by YAML (zh-CN & English, colour presets, page whitelist, console commands).",
   "main": "index.js",
   "files": [
     "index.js",
@@ -20,10 +20,10 @@
     "hexo-plugin",
     "console",
     "banner",
-    "ascii-art",
     "devtools",
     "welcome",
-    "signature"
+    "signature",
+    "easter-egg"
   ],
   "author": "wutiaowu5t5",
   "license": "MIT",

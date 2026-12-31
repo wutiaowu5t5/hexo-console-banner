@@ -10,9 +10,8 @@ const NOW = new Date(2026, 11, 31, 12, 0, 0); // 2026-12-31 12:00 local
 
 function baseCfg(extra) {
   return Object.assign({}, DEFAULTS, {
-    art: 'ART',
     show: Object.assign({}, DEFAULTS.show),
-    colors: Object.assign({}, DEFAULTS.colors, { preset: '', title: '#39c5bb', art: '', days: '#39c5bb', meta: '#39c5bb' })
+    colors: Object.assign({}, DEFAULTS.colors, { preset: '', title: '#39c5bb', days: '#39c5bb', meta: '#39c5bb' })
   }, extra || {});
 }
 
@@ -89,45 +88,43 @@ test('headerCall builds one %c… format with one CSS argument per segment', () 
   const call = core.headerCall(cfg, t, { now: NOW });
   assert.strictEqual(call.method, 'log');
   assert.strictEqual(call.format.split('%c').length - 1, call.args.length, 'one CSS arg per %c');
-  assert.deepStrictEqual(call.segments.map((s) => s.key), ['title', 'art', 'daysLabel', 'days', 'daysUnit', 'copyright']);
+  assert.deepStrictEqual(call.segments.map((s) => s.key), ['title', 'daysLabel', 'days', 'daysUnit', 'copyright']);
   assert.ok(call.segments[0].text.includes('Nanami Kento'));
-  assert.ok(call.segments[1].text.startsWith('\n') && call.segments[1].text.endsWith('\n'), 'art sits on its own lines');
-  assert.strictEqual(call.segments[2].text, '已运行');
-  assert.strictEqual(call.segments[3].text, '10');
-  assert.strictEqual(call.segments[4].text, '天');
-  assert.ok(call.segments[5].text.includes('2026'));
+  assert.strictEqual(call.segments[1].text, '已运行');
+  assert.strictEqual(call.segments[2].text, '10');
+  assert.strictEqual(call.segments[3].text, '天');
+  assert.ok(call.segments[4].text.includes('2026'));
   assert.strictEqual(call.args[0], 'color:#39c5bb');
-  assert.strictEqual(call.args[1], '', 'art is uncoloured by default');
-  assert.strictEqual(call.args[5], 'color:#39c5bb');
+  assert.strictEqual(call.args[4], 'color:#39c5bb');
 });
 
 test('headerCall respects show flags, custom title/copyright and ctx.days', () => {
   const t = core.makeT('en');
-  const cfg = baseCfg({ author: 'Ada', build_date: '2026-12-01', show: { title: true, art: false, days: true, copyright: false } });
+  const cfg = baseCfg({ author: 'Ada', build_date: '2026-12-01', show: { title: true, days: true, copyright: false } });
   const call = core.headerCall(cfg, t, { now: NOW, days: 42 });
   assert.deepStrictEqual(call.segments.map((s) => s.key), ['title', 'daysLabel', 'days', 'daysUnit']);
   assert.strictEqual(call.segments[0].text, 'Welcome to Ada\u2019s blog!');
   assert.strictEqual(call.segments[2].text, '42', 'ctx.days wins over build_date');
 
-  const custom = baseCfg({ title: 'Hello {author}!', copyright: '©2022 By {author}', author: 'Bob', show: { title: true, art: false, days: false, copyright: true } });
+  const custom = baseCfg({ title: 'Hello {author}!', copyright: '©2022 By {author}', author: 'Bob', show: { title: true, days: false, copyright: true } });
   const c2 = core.headerCall(custom, t, { now: NOW });
   assert.deepStrictEqual(c2.segments.map((s) => s.text), ['Hello Bob!', '©2022 By Bob']);
 
   // no author + empty copyright → localized fallbacks
-  const bare = baseCfg({ author: '', show: { title: true, art: false, days: false, copyright: true } });
+  const bare = baseCfg({ author: '', show: { title: true, days: false, copyright: true } });
   const c3 = core.headerCall(bare, core.makeT('zh-CN'), { now: NOW, year: 2026 });
   assert.deepStrictEqual(c3.segments.map((s) => s.text), ['欢迎来到我的 Blog!', '©2026']);
 });
 
 test('headerCall returns null when every part is hidden or unavailable', () => {
-  const cfg = baseCfg({ author: '', build_date: '', show: { title: false, art: false, days: false, copyright: false } });
+  const cfg = baseCfg({ author: '', build_date: '', show: { title: false, days: false, copyright: false } });
   assert.strictEqual(core.headerCall(cfg, core.makeT('zh-CN'), { now: NOW }), null);
 });
 
-test('an author-less config without build_date still prints title + art', () => {
-  const cfg = baseCfg({ author: '', build_date: '', copyright: '', show: { title: true, art: true, days: true, copyright: false } });
+test('an author-less config without build_date still prints the default title', () => {
+  const cfg = baseCfg({ author: '', build_date: '', copyright: '', show: { title: true, days: true, copyright: false } });
   const call = core.headerCall(cfg, core.makeT('zh-CN'), { now: NOW });
-  assert.deepStrictEqual(call.segments.map((s) => s.key), ['title', 'art']);
+  assert.deepStrictEqual(call.segments.map((s) => s.key), ['title']);
 });
 
 // ---- lines -----------------------------------------------------------------
@@ -184,7 +181,7 @@ test('buildCalls with no delay_step emits everything at 0ms', () => {
 });
 
 test('buildCalls drops empty pieces entirely', () => {
-  const cfg = baseCfg({ lines: [], footer: '', show: { title: false, art: false, days: false, copyright: false } });
+  const cfg = baseCfg({ lines: [], footer: '', show: { title: false, days: false, copyright: false } });
   assert.deepStrictEqual(core.buildCalls(cfg, core.makeT('zh-CN'), { now: NOW }), []);
 });
 
@@ -213,13 +210,13 @@ test('{author} / {year} / {days} work in title, copyright, line text, badge and 
 });
 
 test('unknown placeholders are left untouched (no crash, no empty gap)', () => {
-  const cfg = baseCfg({ author: '', build_date: '', title: 'X {nope} Y', show: { title: true, art: false, days: false, copyright: false } });
+  const cfg = baseCfg({ author: '', build_date: '', title: 'X {nope} Y', show: { title: true, days: false, copyright: false } });
   const call = core.headerCall(cfg, core.makeT('zh-CN'), { now: NOW });
   assert.strictEqual(call.segments[0].text, 'X {nope} Y');
 });
 
 // ---- plain preview ---------------------------------------------------------
-test('renderPlain prints title, art, days line and the lines', () => {
+test('renderPlain prints title, days line and the lines', () => {
   const cfg = baseCfg({
     author: 'Bob',
     build_date: '2026-12-29',
@@ -227,11 +224,10 @@ test('renderPlain prints title, art, days line and the lines', () => {
   });
   const out = core.renderPlain(cfg, core.makeT('zh-CN'), { now: NOW }).split('\n');
   assert.strictEqual(out[0], '欢迎来到Bob的 Blog!');
-  assert.strictEqual(out[1], 'ART');
-  assert.ok(out[2].startsWith('已运行 2 天'));
-  assert.ok(out[2].includes('©2026 By Bob'));
-  assert.strictEqual(out[3], ' B t');
-  assert.strictEqual(out[4], 'only text');
+  assert.ok(out[1].startsWith('已运行 2 天'));
+  assert.ok(out[1].includes('©2026 By Bob'));
+  assert.strictEqual(out[2], ' B t');
+  assert.strictEqual(out[3], 'only text');
 });
 
 // ---- routing ---------------------------------------------------------------
@@ -275,35 +271,4 @@ test('shouldRun reports the reason it skipped', () => {
   assert.deepStrictEqual(core.shouldRun('/', 'localhost', Object.assign({}, cfg, { skip_localhost: true }), '/'), { ok: false, reason: 'localhost' });
   assert.deepStrictEqual(core.shouldRun('/', 'example.com', Object.assign({}, cfg, { enable: false }), '/'), { ok: false, reason: 'disabled' });
   assert.deepStrictEqual(core.shouldRun('/about/', 'example.com', Object.assign({}, cfg, { pages: ['/'] }), '/'), { ok: false, reason: 'pages' });
-});
-
-// ---- art stats -------------------------------------------------------------
-test('artStats counts lines, width, tabs and non-ASCII', () => {
-  assert.deepStrictEqual(core.artStats(''), { lines: 0, width: 0, tabs: 0, nonAscii: 0 });
-  assert.deepStrictEqual(core.artStats('\nabc\n  defgh\n\n'), { lines: 2, width: 7, tabs: 0, nonAscii: 0 });
-  assert.deepStrictEqual(core.artStats('a\tb\nc'), { lines: 2, width: 3, tabs: 1, nonAscii: 0 });
-  assert.deepStrictEqual(core.artStats('héllo'), { lines: 1, width: 5, tabs: 0, nonAscii: 1 });
-});
-
-// ---- art normalisation -----------------------------------------------------
-test('normalizeArt keeps leading spaces, trims trailing ones and blank edges', () => {
-  const raw = '\r\n   ___  \r\n  /   \\   \n\n  |___|   \r\n   \n';
-  assert.strictEqual(core.normalizeArt(raw), '   ___\n  /   \\\n\n  |___|');
-  assert.strictEqual(core.normalizeArt(''), '');
-  assert.strictEqual(core.normalizeArt(null), '');
-  assert.strictEqual(core.normalizeArt('  \n\n  '), '');
-  // leading indentation is data, never touched
-  assert.strictEqual(core.normalizeArt('    a\n  b'), '    a\n  b');
-});
-
-// ---- bundled art -----------------------------------------------------------
-test('the bundled sample art is clean: no tabs, no non-ASCII, under 200 columns', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const art = fs.readFileSync(path.join(__dirname, '..', 'lib', 'default-art.txt'), 'utf8');
-  const stats = core.artStats(art);
-  assert.ok(stats.lines > 3, 'has content');
-  assert.strictEqual(stats.tabs, 0);
-  assert.strictEqual(stats.nonAscii, 0);
-  assert.ok(stats.width <= 200, 'width ' + stats.width);
 });

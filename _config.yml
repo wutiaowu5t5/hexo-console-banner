@@ -8,10 +8,8 @@
 # Every key is optional. Check what is actually in effect with:
 #     npx hexo cb            # effective config + warnings
 #     npx hexo cb preview    # print the banner as plain text
-#     npx hexo cb check      # art width / tabs / non-ASCII + warnings
+#     npx hexo cb check      # console calls + warnings
 #     npx hexo cb init       # write this file to the site root
-#
-# ASCII art: see the README section “去哪里搞字符画 / Where to get the ASCII art”.
 # ============================================================
 
 console_banner:
@@ -22,25 +20,7 @@ console_banner:
   author: ''               # e.g. 'Nanami Kento' — goes into the default title and copyright
   build_date: ''           # '2024-01-01' or '2024-01-01 10:50' → "已运行 N 天"; empty = skip that part
   copyright: ''            # '' = '©{year} By {author}'; set to '©2022 By Nanami Kento' to pin it
-  art: ''                  # ASCII art text; leave empty to use the bundled sample
-  art_file: ''             # or: path to a .txt under the site root, e.g. 'source/_data/banner-art.txt' (wins over `art`)
-  # Easiest / safest: copy the art from https://patorjk.com/software/taag/ into a .txt,
-  # then run `npx hexo cb import that-file.txt` — it writes source/_data/banner-art.txt
-  # and prints the art_file line to use.
-  #
-  # Inlining it in YAML works too, BUT you must use `|2`, not `|`:
-  # ASCII art lines have different leading spaces (some start at column 0, some
-  # indented 2), so a plain `art: |` block has no consistent base indent and YAML
-  # fails to parse it — the plugin then silently falls back to the sample art,
-  # which looks like "the characters are shifted".
-  # `|2` = "content starts 2 columns right of this key", then indent every art
-  # line by exactly that much (key at 2 spaces → art lines at 4 spaces):
-  #
-  # art: |2
-  #     __  __
-  #    /  \/  \   NANAMI
-  #    \__/\__/
-  # `lines` are the small coloured console entries under the banner:
+  # `lines` are the coloured console entries printed under the header:
   lines:
     - { badge: 'NCC2-036', text: '调用前置摄像头拍照成功，识别为「客人」', color: '#10bcc0' }
     - { badge: 'WELCOME', text: '欢迎光临', color: '#23c682' }
@@ -57,7 +37,6 @@ console_banner:
   # ---------- what to print ----------
   show:
     title: true
-    art: true
     days: true
     copyright: true
 
@@ -65,7 +44,6 @@ console_banner:
   colors:
     preset: classic        # classic (#39c5bb) | cyber | rainbow | sunset | mono
     title: ''              # any CSS colour; leave empty to take it from the preset
-    art: ''                # '' = leave the ASCII art uncoloured
     days: ''
     meta: ''
     badge: '#10bcc0'       # default badge background for `lines[]` without `color`
