@@ -1,0 +1,134 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/wutiaowu5t5/hexo-console-banner/blob/main/schema/config.schema.json",
+  "title": "hexo-console-banner configuration",
+  "description": "Configuration for the `console_banner:` block in _config.yml, or for _config.console_banner.yml (top-level keys, no wrapper). Add `# yaml-language-server: $schema=.../schema/config.schema.json` at the top of the file to get editor completion + validation (VS Code with the YAML extension, JetBrains IDEs).",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "colour": {
+      "type": "string",
+      "description": "Any CSS colour, e.g. #39c5bb, rgb(57,197,187) or teal. No CSS declarations (no ';' or '{').",
+      "examples": ["#39c5bb", "#ff79c6", "teal"]
+    },
+    "line": {
+      "oneOf": [
+        { "type": "string", "description": "Shorthand for { text: <string> }." },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "badge": { "type": "string", "description": "Text of the coloured badge printed before the line." },
+            "text": { "type": "string", "description": "Line body. Supports {author} {year} {days} {greeting} {festival} {version} {commit} {build_time}." },
+            "color": { "$ref": "#/$defs/colour", "description": "Badge background colour." },
+            "text_color": { "$ref": "#/$defs/colour", "description": "Colour of the line text." },
+            "type": { "enum": ["log", "info", "warn", "error", "debug"], "description": "Which console method to call (default log)." },
+            "delay": { "type": "number", "minimum": 0, "description": "Extra milliseconds before this line." },
+            "url": { "type": "string", "description": "Appended to the text; DevTools turns it into a clickable link." }
+          },
+          "anyOf": [{ "required": ["text"] }, { "required": ["badge"] }, { "required": ["url"] }]
+        }
+      ]
+    }
+  },
+  "properties": {
+    "enable": { "type": "boolean", "default": true, "description": "Master switch." },
+
+    "title": { "type": "string", "default": "", "description": "Header title. Empty = localized default ('欢迎来到{author}的 Blog!' / 'Welcome to {author}'s blog!')." },
+    "author": { "type": "string", "default": "", "description": "Used by the default title and copyright." },
+    "build_date": { "type": "string", "default": "", "description": "'YYYY-MM-DD' or 'YYYY-MM-DD HH:mm' → the '已运行 N 天' segment." },
+    "copyright": { "type": "string", "default": "", "description": "Empty = '©{year} By {author}'." },
+    "lines": { "type": "array", "items": { "$ref": "#/$defs/line" }, "description": "Console lines printed on every page load." },
+    "footer": { "type": "string", "default": "", "description": "Optional extra plain line printed last." },
+    "delay_step": { "type": "number", "minimum": 0, "default": 0, "description": "Milliseconds between successive console calls (0 = all at once)." },
+
+    "line_pool": { "type": "array", "items": { "$ref": "#/$defs/line" }, "description": "Rotating pool: `line_count` entries are picked at runtime." },
+    "line_mode": { "enum": ["random", "daily"], "default": "random", "description": "random = different every visit; daily = stable for the whole day." },
+    "line_count": { "type": "integer", "minimum": 0, "default": 0, "description": "How many pool entries to print (0 = none)." },
+
+    "show": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "boolean", "default": true },
+        "days": { "type": "boolean", "default": true },
+        "copyright": { "type": "boolean", "default": true },
+        "greeting": { "type": "boolean", "default": false, "description": "Add a time-of-day greeting line (festival wording on festival days)." }
+      }
+    },
+    "group": {
+      "oneOf": [{ "type": "boolean" }, { "type": "string" }],
+      "default": "",
+      "description": "Wrap the whole banner in console.groupCollapsed(label). Empty / false = flat output."
+    },
+
+    "info_card": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enable": { "type": "boolean", "default": false, "description": "Print build info as a console.table." },
+        "fields": {
+          "type": "array",
+          "items": { "enum": ["hexo", "theme", "node", "build_time", "posts", "last_updated", "version"] },
+          "default": ["hexo", "theme", "node", "build_time", "posts", "last_updated"]
+        },
+        "title": { "type": "string", "default": "", "description": "Table caption." }
+      }
+    },
+    "post_info": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enable": { "type": "boolean", "default": false, "description": "On post pages add one line with this post's info (served as console-banner/posts.json)." },
+        "fields": {
+          "type": "array",
+          "items": { "enum": ["title", "word_count", "reading_time", "tags", "updated"] },
+          "default": ["title", "word_count", "reading_time", "tags", "updated"]
+        }
+      }
+    },
+    "festivals": {
+      "type": "object",
+      "additionalProperties": { "oneOf": [{ "type": "string" }, { "type": "boolean" }] },
+      "description": "Month-day → festival name, e.g. { '09-25': '中秋节' }. `false` removes a built-in day.",
+      "examples": [{ "09-25": "中秋节" }, { "01-01": false }]
+    },
+
+    "colors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preset": { "enum": ["classic", "cyber", "rainbow", "sunset", "mono"], "default": "classic" },
+        "title": { "$ref": "#/$defs/colour", "default": "" },
+        "days": { "$ref": "#/$defs/colour", "default": "" },
+        "meta": { "$ref": "#/$defs/colour", "default": "" },
+        "badge": { "$ref": "#/$defs/colour", "default": "#10bcc0" },
+        "gradient": { "enum": ["", "rainbow", "sunset", "cyber", "neon", "fire", "ocean"], "default": "", "description": "Per-character title gradient." },
+        "gradient_stops": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Explicit gradient stop colours; wins over `gradient`." }
+      }
+    },
+
+    "pages": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Include whitelist: '/', '/about/', '/archives/*', 'regex:^/posts/'. Empty = every page." },
+    "exclude_pages": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Exclusions; wins over `pages`." },
+    "skip_localhost": { "type": "boolean", "default": false },
+    "once": { "type": "boolean", "default": false, "description": "Deprecated — same as frequency: session." },
+    "frequency": { "enum": ["always", "session", "day"], "default": "always", "description": "always = every page view; session = once per tab; day = once per browser per day." },
+    "devtools_only": { "type": "boolean", "default": false, "description": "Print only after DevTools is opened (adds one empty probe entry to the console)." },
+    "silence_console": { "type": "boolean", "default": false, "description": "Replace console.* with no-ops after printing (also hides other scripts' errors)." },
+
+    "easter_egg": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enable": { "type": "boolean", "default": false, "description": "window.ccb() (or window[command]()) prints `lines`." },
+        "command": { "type": "string", "default": "ccb", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$", "description": "Extra global name for the same function." },
+        "lines": { "type": "array", "items": { "$ref": "#/$defs/line" } },
+        "konami": { "type": "boolean", "default": false, "description": "↑↑↓↓←→←→BA also prints `lines`." }
+      }
+    },
+
+    "locale": { "enum": ["zh-CN", "en", "auto"], "default": "zh-CN" },
+    "locale_overrides": { "type": "object", "description": "Override any i18n string, e.g. { title: '…', daysUnit: '天' }." },
+    "debug": { "type": "boolean", "default": false, "description": "Log [ccb] decisions (also localStorage.ccb_debug = '1' or ?ccb_debug)." }
+  }
+}

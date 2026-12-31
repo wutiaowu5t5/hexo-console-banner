@@ -272,3 +272,239 @@ test('shouldRun reports the reason it skipped', () => {
   assert.deepStrictEqual(core.shouldRun('/', 'example.com', Object.assign({}, cfg, { enable: false }), '/'), { ok: false, reason: 'disabled' });
   assert.deepStrictEqual(core.shouldRun('/about/', 'example.com', Object.assign({}, cfg, { pages: ['/'] }), '/'), { ok: false, reason: 'pages' });
 });
+
+
+// ---- gradient title --------------------------------------------------------
+test('gradientColors interpolates stops and rejects bad input', () => {
+  const two = core.gradientColors('', ['#000000', '#ffffff'], 3);
+  assert.deepStrictEqual(two, ['rgb(0,0,0)', 'rgb(128,128,128)', 'rgb(255,255,255)']);
+  const rainbow = core.gradientColors('rainbow', [], 7);
+  assert.strictEqual(rainbow.length, 7);
+  assert.ok(rainbow.every((c) => /^rgb\(\d+,\d+,\d+\)$/.test(c)));
+  assert.strictEqual(core.gradientColors('nope', [], 3), null);
+  assert.strictEqual(core.gradientColors('', [], 3), null);
+  assert.strictEqual(core.gradientColors('rainbow', ['not-a-colour'], 3), null);
+});
+
+test('a gradient title becomes one segment per character, glued together', () => {
+  const cfg = baseCfg({
+    author: 'Bob', build_date: '', title: 'ABC',
+    colors: { preset: '', title: '#39c5bb', days: '#39c5bb', meta: '', badge: '#10bcc0', gradient: 'rainbow', gradient_stops: [] },
+    show: { title: true, days: false, copyright: false }
+  });
+  const call = core.headerCall(cfg, core.makeT('zh-CN'), { now: NOW });
+  assert.strictEqual(call.segments.length, 3);
+  assert.deepStrictEqual(call.segments.map((s) => s.text), ['A', 'B', 'C']);
+  assert.strictEqual(call.format, '%cA%cB%cC', 'no spaces between gradient characters');
+  assert.strictEqual(call.args.length, 3);
+  assert.ok(call.args[0].startsWith('color:rgb('));
+
+  const plain = core.headerCall(baseCfg({ title: 'ABC', build_date: '', show: { title: true, days: false, copyright: false } }), core.makeT('zh-CN'), { now: NOW });
+  assert.strictEqual(plain.format, '%cABC', 'no gradient → single segment');
+});
+
+test('gradient_stops wins over the named gradient; ctx.noGradient disables it', () => {
+  const cfg = baseCfg({
+    title: 'AB', build_date: '',
+    colors: { preset: '', title: '', days: '', meta: '', badge: '', gradient: 'rainbow', gradient_stops: ['#000000', '#ffffff'] },
+    show: { title: true, days: false, copyright: false }
+  });
+  const call = core.headerCall(cfg, core.makeT('zh-CN'), { now: NOW });
+  assert.deepStrictEqual(call.args, ['color:rgb(0,0,0)', 'color:rgb(255,255,255)']);
+  const off = core.headerCall(cfg, core.makeT('zh-CN'), { now: NOW, noGradient: true });
+  assert.strictEqual(off.format, '%cAB');
+});
+
+// ---- greeting + festivals --------------------------------------------------
+test('greetingFor covers every hour bucket', () => {
+  const at = (h) => core.greetingFor(new Date(2026, 0, 5, h, 0), 'zh-CN');
+  assert.ok(at(2).includes('凌晨'));
+  assert.strictEqual(at(7), '早上好');
+  assert.strictEqual(at(10), '上午好');
+  assert.strictEqual(at(12), '中午好');
+  assert.strictEqual(at(15), '下午好');
+  assert.strictEqual(at(20), '晚上好');
+  assert.ok(at(23).includes('夜深'));
+  assert.strictEqual(core.greetingFor(new Date(2026, 0, 5, 7, 0), 'en'), 'Good morning');
+});
+
+test('festivalFor finds built-in days and honours user overrides', () => {
+  assert.strictEqual(core.festivalFor(new Date(2026, 0, 1), 'zh-CN'), '元旦');
+  assert.strictEqual(core.festivalFor(new Date(2026, 9, 1), 'zh-CN'), '国庆节');
+  assert.strictEqual(core.festivalFor(new Date(2026, 0, 1), 'en'), "New Year's Day");
+  assert.strictEqual(core.festivalFor(new Date(2026, 5, 15), 'zh-CN'), '');
+  assert.strictEqual(core.festivalFor(new Date(2026, 8, 25), 'zh-CN', { '09-25': '中秋节' }), '中秋节');
+  assert.strictEqual(core.festivalFor(new Date(2026, 0, 1), 'zh-CN', { '01-01': false }), '', 'false removes it');
+  assert.strictEqual(core.festivalFor(new Date(2026, 0, 1), 'zh-CN', { '01-01': '新年' }), '新年', 'override wins');
+});
+
+test('show.greeting adds one line, festival days get the festival wording', () => {
+  const cfg = baseCfg({ author: 'Bob', build_date: '2026-12-01', show: { title: true, days: true, copyright: true, greeting: true }, lines: [] });
+  const t = core.makeT('zh-CN');
+  const call = core.greetingCall(cfg, t, { now: NOW });
+  assert.strictEqual(call.kind, 'greeting');
+  assert.ok(call.format.startsWith('%c'));
+  assert.strictEqual(call.format, '%c中午好');
+
+  const winter = core.greetingCall(cfg, t, { now: new Date(2026, 11, 25, 8, 0) });
+  assert.ok(winter.format.includes('圣诞节'), winter.format);
+  assert.ok(winter.format.includes('早上好'));
+
+  const off = core.greetingCall(baseCfg({ build_date: '2026-12-01', lines: [] }), t, { now: NOW });
+  assert.strictEqual(off, null, 'off by default');
+});
+
+test('{greeting} and {festival} work as placeholders in lines', () => {
+  const cfg = baseCfg({ author: 'Bob', build_date: '2026-12-01', lines: ['{greeting}，欢迎！'] });
+  const calls = core.buildCalls(cfg, core.makeT('zh-CN'), { now: NOW });
+  assert.strictEqual(calls[1].format, '%c中午好，欢迎！');
+  const festival = core.buildCalls(baseCfg({ build_date: '2026-12-01', lines: ['今天 {festival}'] }), core.makeT('zh-CN'), { now: new Date(2026, 9, 1, 9, 0) });
+  assert.strictEqual(festival[1].format, '%c今天 国庆节');
+});
+
+// ---- rotating pool --------------------------------------------------------
+test('pickPool: daily picks are stable for a day and differ across days', () => {
+  const pool = ['a', 'b', 'c', 'd', 'e'].map((text) => ({ text }));
+  const cfg = baseCfg({ line_pool: pool, line_mode: 'daily', line_count: 2 });
+  const day1 = core.pickPool(cfg, { now: new Date(2026, 0, 1, 8, 0) }).map((e) => e.text);
+  const again = core.pickPool(cfg, { now: new Date(2026, 0, 1, 23, 59) }).map((e) => e.text);
+  assert.deepStrictEqual(day1, again, 'same day → same pick');
+  assert.strictEqual(new Set(day1).size, 2, 'no duplicates');
+  const seen = new Set([day1.join()]);
+  for (let d = 2; d <= 20; d++) seen.add(core.pickPool(cfg, { now: new Date(2026, 0, d, 8, 0) }).map((e) => e.text).join());
+  assert.ok(seen.size > 3, 'the pick changes across days');
+});
+
+test('pickPool: random mode uses the injected RNG, count is clamped', () => {
+  const pool = ['a', 'b', 'c'].map((text) => ({ text }));
+  const cfg = baseCfg({ line_pool: pool, line_mode: 'random', line_count: 9 });
+  const picked = core.pickPool(cfg, { now: NOW, random: () => 0 }).map((e) => e.text);
+  assert.strictEqual(picked.length, 3, 'clamped to the pool size');
+  assert.strictEqual(core.pickPool(baseCfg({ line_pool: pool, line_count: 0 }), { now: NOW }).length, 0);
+  assert.strictEqual(core.pickPool(baseCfg({ line_pool: [], line_count: 2 }), { now: NOW }).length, 0);
+});
+
+test('buildCalls appends the pool lines and marks them', () => {
+  const cfg = baseCfg({
+    author: 'Bob', build_date: '2026-12-01', lines: [{ text: 'fixed' }],
+    line_pool: [{ text: 'pooled' }], line_mode: 'random', line_count: 1
+  });
+  const calls = core.buildCalls(cfg, core.makeT('zh-CN'), { now: NOW, random: () => 0.5 });
+  assert.strictEqual(calls.length, 3);
+  assert.strictEqual(calls[2].format, '%cpooled');
+  assert.strictEqual(calls[2].pool, true);
+});
+
+// ---- info card ------------------------------------------------------------
+test('infoCardCall builds a console.table from build info', () => {
+  const cfg = baseCfg({
+    build: { hexo: '7.0.0', theme: 'butterfly', node: 'v24', build_time: '2026-12-31 12:00', posts: 14, last_updated: '2026-12-31', version: '0.2.0', commit: 'abc123' },
+    info_card: { enable: true, fields: ['hexo', 'posts', 'commit'], title: 'STATS' }
+  });
+  const call = core.infoCardCall(cfg, core.makeT('zh-CN'));
+  assert.strictEqual(call.method, 'table');
+  assert.strictEqual(call.caption, 'STATS');
+  assert.deepStrictEqual(Object.keys(call.table), ['Hexo 版本', '文章总数']);
+  assert.strictEqual(call.table['Hexo 版本'], '7.0.0');
+  assert.strictEqual(call.table['文章总数'], '14');
+
+  assert.strictEqual(core.infoCardCall(baseCfg({ build: {} }), core.makeT('zh-CN')), null, 'off by default');
+  const empty = baseCfg({ info_card: { enable: true, fields: ['commit'] }, build: {} });
+  assert.strictEqual(core.infoCardCall(empty, core.makeT('zh-CN')), null, 'no data → no table');
+});
+
+test('build info placeholders {version} {commit} {build_time} resolve', () => {
+  const cfg = baseCfg({
+    build: { version: '1.2.3', commit: 'deadbeef', build_time: '2026-12-31 12:00' },
+    lines: ['v{version} @{commit} {build_time}']
+  });
+  const calls = core.buildCalls(cfg, core.makeT('zh-CN'), { now: NOW });
+  assert.strictEqual(calls[1].format, '%cv1.2.3 @deadbeef 2026-12-31 12:00');
+});
+
+// ---- post info ------------------------------------------------------------
+test('postInfoCall renders title / words / reading / tags / updated', () => {
+  const cfg = baseCfg({ post_info: { enable: true, fields: [] } });
+  const call = core.postInfoCall({ title: '你好', words: 1200, reading: 4, tags: ['hexo', 'js'], updated: '2026-12-30' }, cfg, core.makeT('zh-CN'));
+  assert.strictEqual(call.kind, 'post');
+  assert.ok(call.format.includes('你好'));
+  assert.ok(call.format.includes('1200 字'));
+  assert.ok(call.format.includes('4 分钟'));
+  assert.ok(call.format.includes('hexo, js'));
+  assert.ok(call.format.includes('2026-12-30'));
+  assert.strictEqual(core.postInfoCall(null, cfg, core.makeT('zh-CN')), null);
+  assert.strictEqual(core.postInfoCall({ title: 'x' }, baseCfg({ post_info: { enable: false } }), core.makeT('zh-CN')), null);
+});
+
+test('lookupPost maps a pathname (with or without the site root) to the post', () => {
+  const map = { '/2026/12/31/hello/': { title: 'hello' } };
+  assert.strictEqual(core.lookupPost(map, '/2026/12/31/hello/', '/').title, 'hello');
+  assert.strictEqual(core.lookupPost(map, '/2026/12/31/hello/index.html', '/').title, 'hello');
+  assert.strictEqual(core.lookupPost(map, '/blog/2026/12/31/hello/', '/blog/').title, 'hello');
+  assert.strictEqual(core.lookupPost(map, '/nope/', '/'), null);
+  assert.strictEqual(core.lookupPost(null, '/', '/'), null);
+});
+
+test('countWords counts CJK characters and latin words; readingMinutes rounds up', () => {
+  assert.strictEqual(core.countWords('<p>你好，世界</p>'), 4);
+  assert.strictEqual(core.countWords('<p>hello world foo</p>'), 3);
+  assert.strictEqual(core.countWords('<script>var a = 1;</script><p>中文</p>'), 2);
+  assert.strictEqual(core.countWords(''), 0);
+  assert.strictEqual(core.readingMinutes(0), 1);
+  assert.strictEqual(core.readingMinutes(300), 1);
+  assert.strictEqual(core.readingMinutes(301), 2);
+});
+
+// ---- grouped output -------------------------------------------------------
+test('group wraps every call in console.groupCollapsed / groupEnd', () => {
+  const cfg = baseCfg({ author: 'Bob', build_date: '2026-12-01', lines: [{ text: 'x' }], group: '关于 {author}' });
+  const calls = core.buildCalls(cfg, core.makeT('zh-CN'), { now: NOW });
+  assert.strictEqual(calls[0].kind, 'groupStart');
+  assert.strictEqual(calls[0].method, 'groupCollapsed');
+  assert.strictEqual(calls[0].format, '%c关于 Bob');
+  assert.strictEqual(calls[calls.length - 1].kind, 'groupEnd');
+  assert.strictEqual(calls[calls.length - 1].method, 'groupEnd');
+  const flat = core.buildCalls(baseCfg({ author: 'Bob', build_date: '2026-12-01', lines: [{ text: 'x' }] }), core.makeT('zh-CN'), { now: NOW });
+  assert.ok(!flat.some((c) => c.kind === 'groupStart'), 'no group by default');
+  const trueLabel = core.buildCalls(baseCfg({ author: 'Bob', build_date: '2026-12-01', lines: [], group: true }), core.makeT('zh-CN'), { now: NOW });
+  assert.strictEqual(trueLabel[0].format, '%c关于本站');
+});
+
+// ---- clickable links ------------------------------------------------------
+test('lineCall appends a url so DevTools linkifies it', () => {
+  const call = core.lineCall({ badge: 'GIT', text: '源码', url: 'https://github.com/x/y' }, 0, {});
+  assert.strictEqual(call.format, '%c GIT %c 源码 https://github.com/x/y');
+  assert.strictEqual(call.url, 'https://github.com/x/y');
+  const only = core.lineCall({ url: 'https://example.com' }, 0, {});
+  assert.strictEqual(only.format, '%chttps://example.com');
+});
+
+// ---- frequency ------------------------------------------------------------
+test('frequency: explicit value wins, legacy once maps to session', () => {
+  assert.strictEqual(core.frequency({ frequency: 'always' }), 'always');
+  assert.strictEqual(core.frequency({ frequency: 'day' }), 'day');
+  assert.strictEqual(core.frequency({ frequency: 'session' }), 'session');
+  assert.strictEqual(core.frequency({ once: true }), 'session');
+  assert.strictEqual(core.frequency({ once: true, frequency: 'day' }), 'day');
+  assert.strictEqual(core.frequency({}), 'always');
+});
+
+test('renderPlain shows greeting, pool, info card and the group label', () => {
+  const cfg = baseCfg({
+    author: 'Bob', build_date: '2026-12-29',
+    show: { title: true, days: true, copyright: true, greeting: true },
+    lines: [{ badge: 'B', text: 't' }],
+    line_pool: [{ text: 'pooled' }], line_mode: 'daily', line_count: 1,
+    info_card: { enable: true, fields: ['hexo'], title: '' },
+    build: { hexo: '7.0.0' },
+    group: 'Group'
+  });
+  const out = core.renderPlain(cfg, core.makeT('zh-CN'), { now: NOW }).split('\n');
+  assert.strictEqual(out[0], '▾ Group');
+  assert.strictEqual(out[1], '欢迎来到Bob的 Blog!');
+  assert.strictEqual(out[3], '中午好');
+  assert.strictEqual(out[4], ' B t');
+  assert.strictEqual(out[5], 'pooled');
+  assert.strictEqual(out[6], '  构建信息');
+  assert.strictEqual(out[7], '    Hexo 版本: 7.0.0');
+});

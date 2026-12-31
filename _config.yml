@@ -5,11 +5,15 @@
 # OR copy this file to <site>/_config.console_banner.yml
 # (in that case drop the top-level `console_banner:` line).
 #
+# Editor completion / validation: add this line at the very top of the file
+#   # yaml-language-server: $schema=node_modules/hexo-console-banner/schema/config.schema.json
+#
 # Every key is optional. Check what is actually in effect with:
-#     npx hexo cb            # effective config + warnings
-#     npx hexo cb preview    # print the banner as plain text
+#     npx hexo cb            # effective config + warnings   (--json for machine output)
+#     npx hexo cb preview    # print the banner as plain text (--page=/about/ to test `pages`)
 #     npx hexo cb check      # console calls + warnings
 #     npx hexo cb init       # write this file to the site root
+#     npx hexo cb schema     # JSON-schema path + the editor hint line
 # ============================================================
 
 console_banner:
@@ -20,6 +24,7 @@ console_banner:
   author: ''               # e.g. 'Nanami Kento' — goes into the default title and copyright
   build_date: ''           # '2024-01-01' or '2024-01-01 10:50' → "已运行 N 天"; empty = skip that part
   copyright: ''            # '' = '©{year} By {author}'; set to '©2022 By Nanami Kento' to pin it
+  # placeholders: {author} {year} {days} {greeting} {festival} {version} {commit} {build_time}
   # `lines` are the coloured console entries printed under the header:
   lines:
     - { badge: 'NCC2-036', text: '调用前置摄像头拍照成功，识别为「客人」', color: '#10bcc0' }
@@ -29,16 +34,38 @@ console_banner:
     - { badge: 'S013-782', text: '你现在正处于监控中', color: '#d9534f', type: warn }
     # - { badge: 'HELLO', text: '纯文字也行', color: '#7c3aed', type: info, delay: 400 }
     # - { text: '没有徽标的纯文字行' }
+    # - { badge: 'GIT', text: '源码', url: 'https://github.com/you/repo' }   # url 会变成可点链接
     # type: log | info | warn | error | debug   (default log)
     # delay: extra ms before this line (on top of delay_step)
   footer: ''               # optional plain line printed last
   delay_step: 0            # ms between successive console lines (0 = all at once)
+
+  # ---------- rotating pool (extra lines picked at runtime) ----------
+  line_pool: []            # same item shape as `lines`; `line_count` of them are printed
+  line_mode: random        # random (different every visit) | daily (stable for the whole day)
+  line_count: 0            # how many pool entries to print; 0 = none
+  # line_pool:
+  #   - { badge: 'TIP', text: '在控制台输入 ccb() 试试', color: '#8b5cf6' }
+  #   - { badge: 'TIP', text: '按 F12 就能看到这里', color: '#0ea5e9' }
+  # line_count: 1
 
   # ---------- what to print ----------
   show:
     title: true
     days: true
     copyright: true
+    greeting: false        # true = add a time-of-day greeting line (festival wording on festival days)
+  group: ''                # '' = flat output; a string (or true) wraps everything in console.groupCollapsed(label)
+
+  # ---------- developer info ----------
+  info_card:               # console.table of build info
+    enable: false
+    fields: [hexo, theme, node, build_time, posts, last_updated]   # + version
+    title: ''              # table caption; '' = localized default ("构建信息")
+  post_info:               # one extra line on post pages: title / words / reading time / tags / updated
+    enable: false
+    fields: [title, word_count, reading_time, tags, updated]
+  festivals: {}            # month-day → name, e.g. { '09-25': '中秋节' }; false removes a built-in day
 
   # ---------- colours ----------
   colors:
@@ -47,14 +74,30 @@ console_banner:
     days: ''
     meta: ''
     badge: '#10bcc0'       # default badge background for `lines[]` without `color`
+    gradient: ''           # '' = off; rainbow | sunset | cyber | neon | fire | ocean → per-character title gradient
+    gradient_stops: []     # explicit stop colours, wins over `gradient`, e.g. ['#ff79c6', '#39c5bb']
 
-  # ---------- where ----------
+  # ---------- where / how often ----------
   pages: []                # include whitelist, empty = every page: ['/', '/about/', '/archives/*', 'regex:^/posts/']
   exclude_pages: []        # e.g. ['/about/', '/404.html']
   skip_localhost: false    # true = stay silent on localhost / 127.0.0.1 / LAN addresses
-  once: false              # true = print once per browser session (sessionStorage)
+  frequency: always        # always | session (once per tab) | day (once per browser per day)
+  once: false              # deprecated alias of `frequency: session`
+  devtools_only: false     # true = print only after DevTools is opened (leaves one empty probe entry)
   silence_console: false   # ⚠ true = replace console.log/warn/error/info with no-ops AFTER printing
                            #   (this also swallows errors from every other script on your site)
+
+  # ---------- easter egg / console API ----------
+  easter_egg:
+    enable: false          # window.ccb() prints `lines` below
+    command: ccb           # extra global name for the same function, e.g. 'nanami'
+    lines: []
+    konami: false          # ↑↑↓↓←→←→BA also prints them
+  # 页面加载后 `window.ccb` 一直可用（与其他脚本共享）：
+  #   ccb()                     打印 easter_egg.lines
+  #   ccb.addLine({ badge, text, color, type, url })   立刻追加一行并记住
+  #   ccb.print()               重新打印整个横幅
+  #   ccb.lines() / ccb.config / ccb.version
 
   # ---------- misc ----------
   locale: zh-CN            # zh-CN | en | auto (= hexo.config.language)

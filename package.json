@@ -1,11 +1,12 @@
 {
   "name": "hexo-console-banner",
-  "version": "0.1.0",
-  "description": "A configurable console banner for Hexo: coloured title, site-uptime counter, signature and any 'easter egg' log lines — everything driven by YAML (zh-CN & English, colour presets, page whitelist, console commands).",
+  "version": "0.2.0",
+  "description": "A configurable console banner for Hexo: coloured/gradient title, uptime counter, greeting, rotating lines, build-info table, per-post info, easter eggs and a small window.ccb API — all driven by YAML (zh-CN/en, page whitelist, JSON schema, console commands).",
   "main": "index.js",
   "files": [
     "index.js",
     "lib/",
+    "schema/",
     "README.md",
     "README.en.md",
     "LICENSE",
@@ -23,7 +24,9 @@
     "devtools",
     "welcome",
     "signature",
-    "easter-egg"
+    "easter-egg",
+    "console-table",
+    "gradient"
   ],
   "author": "wutiaowu5t5",
   "license": "MIT",

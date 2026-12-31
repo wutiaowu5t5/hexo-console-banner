@@ -50,10 +50,12 @@ test('unknown keys are reported, nested too', () => {
   assert.ok(warnings.some((w) => w.includes('Unknown option `show.bogus`')));
 });
 
-test('the removed art / art_file keys are reported as unknown options', () => {
-  const { warnings } = loadConfig(hexoWith({ author: 'a', build_date: '2024-01-01', art: 'X', art_file: 'a.txt' }));
-  assert.ok(warnings.some((w) => w.includes('Unknown option `art`')));
-  assert.ok(warnings.some((w) => w.includes('Unknown option `art_file`')));
+test('the removed art / art_file keys get a removal hint instead of a generic warning', () => {
+  const { warnings } = loadConfig(hexoWith({ author: 'a', build_date: '2024-01-01', art: 'X', art_file: 'a.txt', show: { art: true }, colors: { art: '#fff' } }));
+  assert.ok(warnings.some((w) => w.includes('`art`') && w.includes('已移除')), warnings.join('|'));
+  assert.ok(warnings.some((w) => w.includes('`art_file`')));
+  assert.ok(warnings.some((w) => w.includes('`show.art`')));
+  assert.ok(warnings.some((w) => w.includes('`colors.art`')));
 });
 
 test('locale enum + locale: auto follows hexo.config.language', () => {
@@ -173,4 +175,114 @@ test('the shipped _config.yml template parses and is warning-free apart from bui
   assert.ok(!warnings.some((w) => w.includes('Unknown option')), 'no typo in the template: ' + warnings.join(' | '));
   assert.ok(!warnings.some((w) => w.includes('Failed to parse')));
   assert.strictEqual(warnings.filter((w) => !w.includes('build_date')).length, 0, warnings.join(' | '));
+});
+
+
+// ---- new options (0.2.0) --------------------------------------------------
+test('gradient: preset name, stops, unknown name warns and clears', () => {
+  const ok = loadConfig(hexoWith({ build_date: '2024-01-01', colors: { gradient: 'RAINBOW' } }));
+  assert.strictEqual(ok.cfg.colors.gradient, 'rainbow');
+  assert.deepStrictEqual(ok.warnings, []);
+
+  const bad = loadConfig(hexoWith({ build_date: '2024-01-01', colors: { gradient: 'nope' } }));
+  assert.strictEqual(bad.cfg.colors.gradient, '');
+  assert.ok(bad.warnings.some((w) => w.includes('colors.gradient')));
+
+  const stops = loadConfig(hexoWith({ build_date: '2024-01-01', colors: { gradient_stops: ['#fff', 'rgb(0,0,0)'] } }));
+  assert.deepStrictEqual(stops.cfg.colors.gradient_stops, ['#fff', 'rgb(0,0,0)']);
+  const one = loadConfig(hexoWith({ build_date: '2024-01-01', colors: { gradient_stops: '#39c5bb' } }));
+  assert.deepStrictEqual(one.cfg.colors.gradient_stops, ['#39c5bb'], 'a single string is wrapped into a list');
+  const badStop = loadConfig(hexoWith({ build_date: '2024-01-01', colors: { gradient_stops: ['blue-ish'] } }));
+  assert.ok(badStop.warnings.some((w) => w.includes('gradient_stops')));
+});
+
+test('line_pool / line_mode / line_count are normalized and validated', () => {
+  const { cfg, warnings } = loadConfig(hexoWith({
+    build_date: '2024-01-01',
+    line_pool: ['pooled text', { badge: 'P', text: 'x', type: 'bogus' }],
+    line_mode: 'DAILY',
+    line_count: '2'
+  }));
+  assert.strictEqual(cfg.line_pool.length, 2);
+  assert.strictEqual(cfg.line_pool[0].text, 'pooled text');
+  assert.strictEqual(cfg.line_mode, 'daily');
+  assert.strictEqual(cfg.line_count, 2);
+  assert.ok(warnings.some((w) => w.includes('line_pool[1].type')));
+
+  const none = loadConfig(hexoWith({ build_date: '2024-01-01', line_pool: ['a'], line_count: 0 }));
+  assert.ok(none.warnings.some((w) => w.includes('line_count')), 'pool without count warns');
+  const tooMany = loadConfig(hexoWith({ build_date: '2024-01-01', line_pool: ['a'], line_count: 5 }));
+  assert.ok(tooMany.warnings.some((w) => w.includes('larger than')));
+  const badMode = loadConfig(hexoWith({ build_date: '2024-01-01', line_mode: 'weekly' }));
+  assert.strictEqual(badMode.cfg.line_mode, 'random');
+  assert.ok(badMode.warnings.some((w) => w.includes('line_mode')));
+});
+
+test('show.greeting and group', () => {
+  const g = loadConfig(hexoWith({ build_date: '2024-01-01', show: { greeting: true }, group: ' 关于本站 ', lines: [] }));
+  assert.strictEqual(g.cfg.show.greeting, true);
+  assert.strictEqual(g.cfg.group, '关于本站');
+  const weird = loadConfig(hexoWith({ build_date: '2024-01-01', show: { greeting: 'yes' }, lines: [] }));
+  assert.strictEqual(weird.cfg.show.greeting, false, 'falls back to the default');
+  assert.ok(weird.warnings.some((w) => w.includes('show.greeting')));
+  assert.strictEqual(loadConfig(hexoWith({ build_date: '2024-01-01', lines: [] })).cfg.group, '');
+});
+
+test('info_card / post_info fields are filtered and validated', () => {
+  const ok = loadConfig(hexoWith({ build_date: '2024-01-01', info_card: { enable: true, fields: ['hexo', 'posts'] }, post_info: { enable: true, fields: ['title', 'tags'] } }));
+  assert.deepStrictEqual(ok.cfg.info_card.fields, ['hexo', 'posts']);
+  assert.deepStrictEqual(ok.cfg.post_info.fields, ['title', 'tags']);
+  assert.deepStrictEqual(ok.warnings, []);
+
+  const bad = loadConfig(hexoWith({ build_date: '2024-01-01', info_card: { enable: 'yes', fields: ['hexo', 'nope'] } }));
+  assert.ok(bad.warnings.some((w) => w.includes('info_card.fields') && w.includes('nope')));
+  assert.ok(bad.warnings.some((w) => w.includes('info_card.enable')));
+  assert.strictEqual(bad.cfg.info_card.enable, false);
+  assert.deepStrictEqual(bad.cfg.info_card.fields, ['hexo'], 'unknown fields are dropped');
+  assert.deepStrictEqual(loadConfig(hexoWith({ build_date: '2024-01-01' })).cfg.info_card.fields, ['hexo', 'theme', 'node', 'build_time', 'posts', 'last_updated']);
+});
+
+test('easter_egg: lines normalized, empty lines warn, bad command falls back', () => {
+  const egg = loadConfig(hexoWith({
+    build_date: '2024-01-01',
+    easter_egg: { enable: true, command: 'nanami', lines: ['secret', { badge: 'S', text: 'more' }], konami: true }
+  }));
+  assert.strictEqual(egg.cfg.easter_egg.command, 'nanami');
+  assert.strictEqual(egg.cfg.easter_egg.lines.length, 2);
+  assert.strictEqual(egg.cfg.easter_egg.konami, true);
+  assert.deepStrictEqual(egg.warnings, []);
+
+  const empty = loadConfig(hexoWith({ build_date: '2024-01-01', easter_egg: { enable: true } }));
+  assert.ok(empty.warnings.some((w) => w.includes('easter_egg.lines') && w.includes('empty')));
+
+  const badCmd = loadConfig(hexoWith({ build_date: '2024-01-01', easter_egg: { command: 'not valid!' } }));
+  assert.strictEqual(badCmd.cfg.easter_egg.command, 'ccb');
+  assert.ok(badCmd.warnings.some((w) => w.includes('easter_egg.command')));
+});
+
+test('frequency: enum, and the deprecated once: true still means session', () => {
+  assert.strictEqual(loadConfig(hexoWith({ build_date: '2024-01-01' })).cfg.frequency, 'always');
+  assert.strictEqual(loadConfig(hexoWith({ build_date: '2024-01-01', frequency: 'day' })).cfg.frequency, 'day');
+  const bad = loadConfig(hexoWith({ build_date: '2024-01-01', frequency: 'sometimes' }));
+  assert.strictEqual(bad.cfg.frequency, 'always');
+  assert.ok(bad.warnings.some((w) => w.includes('frequency')));
+  const legacy = loadConfig(hexoWith({ build_date: '2024-01-01', once: true }));
+  assert.strictEqual(legacy.cfg.frequency, 'session');
+  assert.ok(legacy.warnings.some((w) => w.includes('once: true')));
+});
+
+test('festivals and devtools_only are accepted', () => {
+  const { cfg, warnings } = loadConfig(hexoWith({ build_date: '2024-01-01', festivals: { '09-25': '中秋节' }, devtools_only: true, lines: [] }));
+  assert.strictEqual(cfg.festivals['09-25'], '中秋节');
+  assert.strictEqual(cfg.devtools_only, true);
+  assert.deepStrictEqual(warnings, []);
+});
+
+test('entry url is kept; a line with only a url survives normalization', () => {
+  const { cfg } = loadConfig(hexoWith({
+    build_date: '2024-01-01',
+    lines: [{ badge: 'GIT', text: '源码', url: 'https://example.com' }, { url: 'https://only.example' }, { text: '' }]
+  }));
+  assert.strictEqual(cfg.lines.length, 2);
+  assert.strictEqual(cfg.lines[0].url, 'https://example.com');
 });
